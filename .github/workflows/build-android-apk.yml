@@ -87,9 +87,12 @@ jobs:
           fi
 
       - name: Renommer l APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Security-Planning.apk
+        # Security-Planning.apk : seul nom connu des versions 0.3 et 0.4, a garder tant que quelqu un les utilise
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Security-Planning-$VERSION.apk"
+          cp "Security-Planning-$VERSION.apk" Security-Planning.apk
 
       - name: Publier la version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" Security-Planning.apk --target "$GITHUB_SHA" --title "Security Planning $VERSION" --notes "Ouvre Security-Planning.apk sur ton téléphone pour installer ou mettre à jour l'application."
+        run: gh release create "v$VERSION" "Security-Planning-$VERSION.apk" Security-Planning.apk --target "$GITHUB_SHA" --title "Security Planning $VERSION" --notes "Ouvre Security-Planning-$VERSION.apk sur ton téléphone pour installer ou mettre à jour l'application."

@@ -78,15 +78,22 @@ function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+let updateAsked = false; // la fenêtre ne s'ouvre qu'une fois par lancement, le bandeau reste
 async function checkUpdate() { // sans réseau, rien ne s'affiche et l'appli marche pareil
   if (!BUILD.version) return;
   try {
     const { tag_name } = await (await fetch(`https://api.github.com/repos/${BUILD.repo}/releases/latest`, { cache: 'no-store' })).json();
     const last = /^v0\.(\d+)$/.exec(tag_name)?.[1];
     if (!last || +last <= +BUILD.version.split('.')[1]) return;
-    $('updateText').textContent = `Version 0.${last} disponible`;
-    $('updateLink').href = `https://github.com/${BUILD.repo}/releases/download/v0.${last}/Security-Planning.apk`;
+    const text = `Version 0.${last} disponible`, url = `https://github.com/${BUILD.repo}/releases/download/v0.${last}/Security-Planning-0.${last}.apk`;
+    $('updateText').textContent = text;
+    $('updateLink').href = url;
     $('updateBanner').hidden = false;
+    if (!$('boot').hidden) await new Promise(ok => setTimeout(ok, 2400)); // après l'intro
+    if (updateAsked || $('sheet').open) return;
+    updateAsked = true;
+    openSheet(`🚀 ${text}`, `Tu as la version ${BUILD.version}. Tes plannings et tes réglages sont gardés.`, `<a class="btn-sm wide" href="${url}" target="_blank" rel="noopener noreferrer">Mettre à jour</a>
+      <button class="btn-sm secondary wide" ${act('close')}>Plus tard</button>`);
   } catch { /* pas de réseau : nouvel essai à la prochaine ouverture */ }
 }
 

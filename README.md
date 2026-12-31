@@ -13,7 +13,7 @@ Règles vérifiées : 48h par semaine, 11h de repos, 6 jours d'affilée. Une nui
 
 ## Obtenir l'APK
 
-Chaque modification de la branche par défaut compile l'application et publie une nouvelle version (0.1, 0.2…) dans **Releases**, avec le fichier `Security-Planning.apk`. Il s'installe par-dessus l'ancienne version et garde les plannings, grâce au secret `ANDROID_KEYSTORE_BASE64`.
+Chaque modification de la branche par défaut compile l'application et publie une nouvelle version (0.1, 0.2…) dans **Releases**, avec le fichier `Security-Planning-0.x.apk`. Il s'installe par-dessus l'ancienne version et garde les plannings, grâce au secret `ANDROID_KEYSTORE_BASE64`.
 
 ## Modifier le code
 

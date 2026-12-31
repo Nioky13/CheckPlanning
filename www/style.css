@@ -663,4 +663,4 @@ dialog.sheet { margin: auto auto 0; border: 0; border-top: 1px solid var(--borde
 .meter { height: 6px; background: #0a1527; border-radius: 4px; overflow: hidden; margin-top: 6px; } .meter i { display: block; height: 100%; background: var(--accent); } .meter .full { background: var(--warn); } .meter .over { background: var(--danger); }
 .toast { white-space: normal; width: max-content; max-width: 90vw; left: 0; right: 0; margin: 0 auto; transform: none; }
 .alert-box .chips { margin-top: 8px; max-height: 116px; overflow-y: auto; } .alert-box .chip { color: var(--text); }
-.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; background: var(--bg-card); border-bottom: 1px solid var(--accent); } .update-banner a { text-decoration: none; }
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; background: var(--bg-card); border-bottom: 1px solid var(--accent); } a.btn-sm { text-decoration: none; }

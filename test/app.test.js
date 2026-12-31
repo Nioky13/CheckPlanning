@@ -159,9 +159,16 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
     return page.locator('#updateBanner').isVisible();
   };
   assert.deepEqual([await update('0.9', null), await update('0.9', 'v0.9'), await update('0.10', 'v0.9'), await update('0.9', '<img>')], [false, false, false, false]);
+  assert.equal(await page.locator('#sheet').isVisible(), false);
   assert.equal(await update('0.9', 'v0.10'), true);
   assert.match(await page.innerText('#updateBanner'), /Version 0\.10 disponible/);
-  assert.equal(await page.locator('#updateBanner a').getAttribute('href'), 'https://github.com/moi/appli/releases/download/v0.10/Security-Planning.apk');
+  assert.equal(await page.locator('#updateBanner a').getAttribute('href'), 'https://github.com/moi/appli/releases/download/v0.10/Security-Planning-0.10.apk');
+  // Une fenêtre s'ouvre, une seule fois par lancement ; « Plus tard » laisse le bandeau
+  assert.match(await page.innerText('#sheet'), /Version 0\.10 disponible/);
+  assert.equal(await page.locator('#sheet a').getAttribute('href'), await page.locator('#updateBanner a').getAttribute('href'));
+  await page.getByText('Plus tard').click();
+  assert.equal(await update('0.9', 'v0.10'), true);
+  assert.equal(await page.locator('#sheet').isVisible(), false);
 
   // Un import raté se voit même si on a changé d'onglet
   await nav('PDF');
