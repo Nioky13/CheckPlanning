@@ -77,6 +77,7 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
   assert.match(await page.locator('.chief.site').innerText(), /Ajouter le nom/);
   for (const [cls, name] of [['site', '<b>Zoé Durand'], ['poste', 'léo martin']]) {
     await page.locator(`.chief.${cls}`).click();
+    assert.equal(await page.locator('#sheet datalist').count(), 0, 'pas de liste : les chefs ne sont pas dans le planning');
     await page.fill('#chief-name', name);
     await page.locator('#sheet').getByText('Enregistrer').click();
   }

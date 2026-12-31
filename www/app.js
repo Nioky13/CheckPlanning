@@ -399,8 +399,8 @@ function dayRoster() {
 }
 
 function chiefSheet(id) {
-  openSheet(CHIEFS.find(c => c.id === id).role, 'Le nom reste sur ce téléphone.', `<input class="search-input" id="chief-name" maxlength="60" autocomplete="off" list="chief-list" aria-label="Prénom et nom" placeholder="Prénom et nom" value="${esc(state.chiefs[id] || '')}" />
-    <datalist id="chief-list">${agents().map(a => `<option value="${esc(fullName(a))}"></option>`).join('')}</datalist><button class="btn-sm wide" ${act('saveChief', id)}>Enregistrer</button>`);
+  openSheet(CHIEFS.find(c => c.id === id).role, 'Écris son prénom et son nom. Ils restent sur ce téléphone.', `<input class="search-input" id="chief-name" maxlength="60" autocomplete="off" autocapitalize="words" aria-label="Prénom et nom" placeholder="Prénom et nom" value="${esc(state.chiefs[id] || '')}" />
+    <button class="btn-sm wide" ${act('saveChief', id)}>Enregistrer</button>`);
 }
 
 function missingAlert() { // tous les jours du mois où l'équipe n'est pas complète ; toucher un jour l'ouvre
