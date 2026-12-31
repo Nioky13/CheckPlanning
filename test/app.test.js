@@ -151,6 +151,19 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
   await nav('PDF');
   assert.equal(await page.locator('[data-change=me]').count(), 0);
 
+  // Un chef a son statut sans être un agent du planning : ni vacation, ni coefficient, ni paie
+  await page.evaluate(() => { state.me = null; ACTIONS.tab('plan'); });
+  await page.locator('#next select').selectOption({ label: '⭐ Chef de site' });
+  assert.equal(await page.locator('#who-coeff').count(), 0);
+  await page.getByText("C'est moi").click();
+  assert.match(await page.innerText('#next'), /Je suis\s+⭐ Chef de site/);
+  assert.equal(await page.locator('.badge', { hasText: 'MOI' }).count(), 0);
+  await nav('Paie');
+  assert.match(await page.innerText('#view'), /Chef de site : pas de planning/);
+  await page.reload();
+  await nav('PDF');
+  assert.match(await page.innerText('#view'), /🔒 ⭐ Chef de site/);
+
   // Nouvelle version : proposée seulement si elle est plus récente ; sans réseau, rien ne s'affiche
   const update = async (version, reply) => {
     await page.unroute('https://api.github.com/**');
@@ -158,16 +171,16 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
     await page.evaluate(v => { Object.assign(BUILD, { version: v, repo: 'moi/appli' }); return checkUpdate(); }, version);
     return page.locator('#updateBanner').isVisible();
   };
-  assert.deepEqual([await update('0.9', null), await update('0.9', 'v0.9'), await update('0.10', 'v0.9'), await update('0.9', '<img>')], [false, false, false, false]);
+  assert.deepEqual([await update('0.5.9', null), await update('0.5.9', 'v0.5.9'), await update('0.5.10', 'v0.5.9'), await update('0.5.1', 'v0.5'), await update('0.5.9', 'v0.5.10<img>')], [false, false, false, false, false]);
   assert.equal(await page.locator('#sheet').isVisible(), false);
-  assert.equal(await update('0.9', 'v0.10'), true);
-  assert.match(await page.innerText('#updateBanner'), /Version 0\.10 disponible/);
-  assert.equal(await page.locator('#updateBanner a').getAttribute('href'), 'https://github.com/moi/appli/releases/download/v0.10/Security-Planning-0.10.apk');
+  assert.equal(await update('0.5.9', 'v0.5.10'), true);
+  assert.match(await page.innerText('#updateBanner'), /Version 0\.5\.10 disponible/);
+  assert.equal(await page.locator('#updateBanner a').getAttribute('href'), 'https://github.com/moi/appli/releases/download/v0.5.10/Security-Planning-0.5.10.apk');
   // Une fenêtre s'ouvre, une seule fois par lancement ; « Plus tard » laisse le bandeau
-  assert.match(await page.innerText('#sheet'), /Version 0\.10 disponible/);
+  assert.match(await page.innerText('#sheet'), /Version 0\.5\.10 disponible/);
   assert.equal(await page.locator('#sheet a').getAttribute('href'), await page.locator('#updateBanner a').getAttribute('href'));
   await page.getByText('Plus tard').click();
-  assert.equal(await update('0.9', 'v0.10'), true);
+  assert.equal(await update('0.5.9', 'v0.5.10'), true);
   assert.equal(await page.locator('#sheet').isVisible(), false);
 
   // Un import raté se voit même si on a changé d'onglet

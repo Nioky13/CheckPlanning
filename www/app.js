@@ -83,9 +83,9 @@ async function checkUpdate() { // sans réseau, rien ne s'affiche et l'appli mar
   if (!BUILD.version) return;
   try {
     const { tag_name } = await (await fetch(`https://api.github.com/repos/${BUILD.repo}/releases/latest`, { cache: 'no-store' })).json();
-    const last = /^v0\.(\d+)$/.exec(tag_name)?.[1];
-    if (!last || +last <= +BUILD.version.split('.')[1]) return;
-    const text = `Version 0.${last} disponible`, url = `https://github.com/${BUILD.repo}/releases/download/v0.${last}/Security-Planning-0.${last}.apk`;
+    const last = /^v(\d+(?:\.\d+)+)$/.exec(tag_name)?.[1];
+    if (!last || last.localeCompare(BUILD.version, 'fr', { numeric: true }) <= 0) return; // 0.5.10 est après 0.5.9
+    const text = `Version ${last} disponible`, url = `https://github.com/${BUILD.repo}/releases/download/v${last}/Security-Planning-${last}.apk`;
     $('updateText').textContent = text;
     $('updateLink').href = url;
     $('updateBanner').hidden = false;
@@ -197,8 +197,13 @@ function viewPlan() {
     <div id="teamList">${teamList()}</div>`;
 }
 
+// Statuts sans planning : ces personnes ne sont pas dans le PDF. L'identifiant sert aussi de nom.
+const CHIEFS = { 'Chef de site': '⭐', 'Chef de poste': '🛡️' };
+const isChief = id => Object.hasOwn(CHIEFS, id);
+const whoName = who => isChief(who.id) ? `${CHIEFS[who.id]} ${who.id}` : esc(fullName(who));
+
 const whoCard = what => `<div class="card"><div class="card-title">Qui es-tu ?</div><p class="muted" style="margin-bottom:8px">Choisis ton nom pour voir ${what} ici.</p>
-    <select class="full-select" data-change="me" aria-label="Je suis"><option value="">Choisir mon nom…</option>${agentOptions()}</select></div>`;
+    <select class="full-select" data-change="me" aria-label="Je suis"><option value="">Choisir mon nom…</option><optgroup label="Encadrement">${Object.keys(CHIEFS).map(id => `<option value="${id}">${whoName({ id })}</option>`).join('')}</optgroup><optgroup label="Agents">${agentOptions()}</optgroup></select></div>`;
 
 const coeffName = c => c.replace('AM', 'AM ');
 const coeffSelect = (id, coeff, change = '') => { // les coefficients se répètent entre les deux grilles : deux groupes
@@ -207,12 +212,14 @@ const coeffSelect = (id, coeff, change = '') => { // les coefficients se répèt
 };
 
 function whoSheet(id) { // la paie s'affiche pour ce nom : un seul choix par téléphone
+  if (isChief(id)) return openSheet(`Tu es bien ${whoName({ id })} ?`, 'Ce choix est définitif sur ce téléphone. Tu verras le planning de l\'équipe, sans planning ni paie à ton nom.', `<button class="btn-sm wide" ${act('iAm', id)}>C'est moi</button>`);
   openSheet(`Tu es bien ${esc(fullName(byId(id)))} ?`, 'Ce nom est définitif sur ce téléphone : tu ne verras que ta propre paie.', `${coeffSelect('who-coeff', state.pay[id]?.coeff || PAY_DEFAULTS.coeff)}
     <p class="muted" style="margin-bottom:10px">Il sert à calculer ton salaire. Tu pourras le changer dans l'onglet Paie.</p><button class="btn-sm wide" ${act('iAm', id)}>C'est moi</button>`);
 }
 
 function nextCard() {
   if (!state.me) return whoCard('ta prochaine vacation');
+  if (isChief(state.me.id)) return `<div class="card"><div class="card-title" style="margin:0"><span>Je suis</span><span>${whoName(state.me)}</span></div></div>`;
   const n = nextShift(state.months, isMe);
   if (!n) return `<div class="card muted">Pas de vacation à venir pour ${esc(fullName(state.me))}. Importe le mois suivant.</div>`;
   const when = n.running ? 'En ce moment' : n.inDays === 0 ? "Aujourd'hui" : n.inDays === 1 ? 'Demain' : `Dans ${n.inDays} jours`;
@@ -424,6 +431,7 @@ const myPay = () => state.pay[state.me.id] || {};
 
 function viewPay() {
   if (!state.me) return whoCard('ta paie');
+  if (isChief(state.me.id)) return `<div class="card muted">${whoName(state.me)} : pas de planning à ton nom, donc pas de paie à calculer ici.</div>`;
   const a = agents().find(isMe), p = myPay(), m = month();
   if (!a) return `<div class="card muted">${esc(fullName(state.me))} n'est pas dans le planning de ${monthName()}. Choisis un autre mois en haut.</div>`;
   const t = payHours(a, m, state.months, p.dep), { paid, filling } = monthBaskets(a, m, state.months, p.dep, p.leave), leave = p.leave?.[m.key], off = leaveDays(leave, m), r = payslip(t, p, paid, off), days = p.dep?.[m.key] || [];
@@ -466,7 +474,7 @@ function viewPdf() {
     <input id="pdfInput" type="file" accept="application/pdf,.pdf" data-change="pdf" hidden />
     ${keys.length ? `<div class="card"><div class="card-title"><span>Mois enregistrés</span><span class="badge b-ok">${keys.length} mois</span></div>${keys.map(k => `<div class="cand-card ${k === state.key ? 'valid' : ''}"><span><strong>${monthName(state.months[k])}</strong> ${k === state.key ? '<span class="badge b-ok">Affiché</span>' : ''}<br><span class="muted">${plural(state.months[k].agents.length, 'agent')}</span>${k === state.key && m.changes?.length ? `<br><button class="btn-sm secondary" style="margin-top:6px" ${act('changesSheet')}>🔔 Ce qui a changé (${m.changes.length})</button>` : ''}</span>
       <span class="side btns">${k === state.key ? '' : `<button class="btn-sm" ${act('openMonth', k)}>Ouvrir</button>`}<button class="btn-sm danger" ${act('deleteMonth', k)} aria-label="Supprimer ${monthName(state.months[k])}">Suppr.</button></span></div>`).join('')}</div>
-    ${state.me ? `<div class="card"><div class="card-title"><span>Je suis</span><span>🔒 ${esc(fullName(state.me))}</span></div><p class="muted">Un seul nom par téléphone, pour que chacun ne voie que sa paie.</p></div>` : whoCard('ta prochaine vacation et ta paie')}
+    ${state.me ? `<div class="card"><div class="card-title"><span>Je suis</span><span>🔒 ${whoName(state.me)}</span></div><p class="muted">Un seul nom par téléphone, pour que chacun ne voie que sa paie.</p></div>` : whoCard('ta prochaine vacation et ta paie')}
     <div class="card"><div class="card-title">Report du mois précédent</div><p class="muted" style="margin-bottom:8px">Automatique si le mois précédent est importé. Sinon, indique les heures déjà faites sur la 1re semaine.</p>
       <div class="row"><select id="carryAgent" class="full-select" style="flex:2;width:auto;min-width:150px" aria-label="Agent">${m.agents.map(a => `<option value="${esc(a.id)}">${esc(a.name)}${m.manualCarryIn?.[a.id] ? ` (+${m.manualCarryIn[a.id]}h)` : ''}</option>`).join('')}</select>
       <select id="carryHours" class="month-select" aria-label="Heures"><option value="0">0h</option><option value="5">5h</option><option value="7">7h</option><option value="12">12h</option></select><button class="btn-sm" ${act('carry')}>Appliquer</button></div></div>` : ''}
@@ -606,7 +614,7 @@ function savePrefs() {
 
 function setMe(id) {
   const a = byId(id);
-  state.me = a ? { id: a.id, name: a.name } : null;
+  state.me = a ? { id: a.id, name: a.name } : isChief(id) ? { id, name: id } : null;
   savePrefs();
   if (a) focusAgent(a);
 }
@@ -648,7 +656,7 @@ const ACTIONS = {
   paySheet,
   iAm: id => {
     if (state.me) return;
-    state.pay = { ...state.pay, [id]: { ...state.pay[id], coeff: $('who-coeff').value } };
+    if (!isChief(id)) state.pay = { ...state.pay, [id]: { ...state.pay[id], coeff: $('who-coeff').value } };
     setMe(id);
     $('sheet').close();
     set({ day: null, pick: null });

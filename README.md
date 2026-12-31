@@ -6,14 +6,14 @@ Application Android de planning ONET (ADS et Parking). Elle lit le PDF mensuel e
 - **Planning** : ta prochaine vacation, puis tout le monde sur un tableau ; toucher un jour met en surbrillance ceux qui travaillent.
 - **Permuter** : toucher la vacation à laisser, puis un jour vert à prendre ; ou comparer 2 agents.
 - **Dépannage** : qui appeler en cas d'absence ou de renfort.
-- **Paie** : estimation personnelle du net à partir du planning et du coefficient choisi avec son nom (grille 2026, `PAY_GRID` dans `www/engine.js`). Le panier d'heures est payé en fin de période de modulation. Un seul nom par téléphone ; les réglages y restent et ne sont pas dans la sauvegarde.
+- **Paie** : estimation personnelle du net à partir du planning et du coefficient choisi avec son nom (grille 2026, `PAY_GRID` dans `www/engine.js`). Le panier d'heures est payé en fin de période de modulation. Un seul nom par téléphone ; un chef de site ou de poste choisit son statut, sans planning ni paie ; les réglages y restent et ne sont pas dans la sauvegarde.
 - **PDF** : importer un mois, voir ce qui a changé quand il est réimporté, choisir son nom, sauvegarder.
 
 Règles vérifiées : 48h par semaine, 11h de repos, 6 jours d'affilée. Une nuit de dimanche compte 5h sur la semaine qui finit et 7h sur la suivante. Les mois voisins sont pris en compte s'ils sont importés.
 
 ## Obtenir l'APK
 
-Chaque modification de la branche par défaut compile l'application et publie une nouvelle version (0.1, 0.2…) dans **Releases**, avec le fichier `Security-Planning-0.x.apk`. Il s'installe par-dessus l'ancienne version et garde les plannings, grâce au secret `ANDROID_KEYSTORE_BASE64`.
+Chaque modification de la branche par défaut compile l'application et publie une nouvelle version (0.5.1, 0.5.2…) dans **Releases**, avec le fichier `Security-Planning-0.5.x.apk`. Il s'installe par-dessus l'ancienne version et garde les plannings, grâce au secret `ANDROID_KEYSTORE_BASE64`.
 
 ## Modifier le code
 

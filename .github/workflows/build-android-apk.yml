@@ -52,8 +52,8 @@ jobs:
 
       - name: Preparer Android, logo et numero de version
         run: |
-          DERNIERE=$(git ls-remote --tags origin 'v0.*' | sed -n 's#.*refs/tags/v0\.\([0-9]*\)$#\1#p' | sort -n | tail -1)
-          VERSION="0.$((${DERNIERE:-2} + 1))" # 0.1 et 0.2 sont sorties dans l ancien projet
+          DERNIERE=$(git ls-remote --tags origin 'v0.5.*' | sed -n 's#.*refs/tags/v0\.5\.\([0-9]*\)$#\1#p' | sort -n | tail -1)
+          VERSION="0.5.$((DERNIERE + 1))" # apres la 0.5 : 0.5.1, 0.5.2...
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           # l application compare ce numero a la derniere version publiee
           sed -i "s#version: '', repo: ''#version: '$VERSION', repo: '$GITHUB_REPOSITORY'#" www/app.js
@@ -87,12 +87,9 @@ jobs:
           fi
 
       - name: Renommer l APK
-        # Security-Planning.apk : seul nom connu des versions 0.3 et 0.4, a garder tant que quelqu un les utilise
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "Security-Planning-$VERSION.apk"
-          cp "Security-Planning-$VERSION.apk" Security-Planning.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "Security-Planning-$VERSION.apk"
 
       - name: Publier la version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "Security-Planning-$VERSION.apk" Security-Planning.apk --target "$GITHUB_SHA" --title "Security Planning $VERSION" --notes "Ouvre Security-Planning-$VERSION.apk sur ton téléphone pour installer ou mettre à jour l'application."
+        run: gh release create "v$VERSION" "Security-Planning-$VERSION.apk" --target "$GITHUB_SHA" --title "Security Planning $VERSION" --notes "Ouvre Security-Planning-$VERSION.apk sur ton téléphone pour installer ou mettre à jour l'application."
