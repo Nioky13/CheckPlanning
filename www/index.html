@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#071120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Security Planning</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="boot" class="boot">
+    <div class="boot-grid"></div>
+    <div class="boot-radar-wrap">
+      <div class="boot-ring r3"></div><div class="boot-ring"></div><div class="boot-ring r2"></div>
+      <div class="boot-sweep"></div><div class="boot-corners"></div>
+      <div class="boot-shield-box"><div class="boot-scanline"></div><img src="./icons/logo.svg" alt="" /></div>
+    </div>
+    <div class="boot-title">SECURITY PLANNING</div>
+    <div class="boot-sub">SÛRETÉ PRIVÉE · CONTRÔLE EFFECTIFS</div>
+    <div class="boot-progress-wrap">
+      <div class="boot-bar-bg"><div id="bootBar" class="boot-bar-fill"></div></div>
+      <div id="bootStatus" class="boot-status"></div>
+    </div>
+    <div class="boot-skip">Toucher l'écran pour passer</div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand"><img src="./icons/logo.svg" alt="" /><h1 class="brand-title">SECURITY PLANNING</h1></div>
+    <select id="monthSelector" class="month-select" aria-label="Mois affiché"></select>
+  </header>
+
+  <div id="simBanner" class="sim-banner" role="status" hidden>
+    <span id="simText"></span>
+    <div class="sim-banner-btns">
+      <button class="save-sim" data-do="commitSim">Enregistrer</button>
+      <button class="reset-sim" data-do="resetSim">Annuler</button>
+    </div>
+  </div>
+
+  <div id="updateBanner" class="update-banner" role="status" hidden>
+    <span id="updateText"></span><a id="updateLink" class="btn-sm" target="_blank" rel="noopener noreferrer">Mettre à jour</a>
+  </div>
+
+  <main id="view"></main>
+
+  <nav class="bottom-nav" aria-label="Sections">
+    <button class="nav-btn" data-do="tab" data-args='["day"]'><span class="ico">📆</span><span>Par Jour</span></button>
+    <button class="nav-btn" data-do="tab" data-args='["plan"]'><span class="ico">👥</span><span>Planning</span></button>
+    <button class="nav-btn" data-do="tab" data-args='["perm"]'><span class="ico">🔄</span><span>Permuter</span></button>
+    <button class="nav-btn" data-do="tab" data-args='["dep"]'><span class="ico">🚑</span><span>Dépannage</span></button>
+    <button class="nav-btn" data-do="tab" data-args='["pay"]'><span class="ico">💶</span><span>Paie</span></button>
+    <button class="nav-btn" data-do="tab" data-args='["pdf"]'><span class="ico">📄</span><span>PDF</span></button>
+  </nav>
+
+  <dialog id="sheet" class="sheet" aria-label="Détail"></dialog>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="./engine.js"></script>
+  <script src="./parser.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
