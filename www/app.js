@@ -212,8 +212,7 @@ const coeffSelect = (id, coeff, change = '') => { // les coefficients se répèt
 };
 
 function whoSheet(id) { // la paie s'affiche pour ce nom : un seul choix par téléphone
-  if (isChief(id)) return openSheet(`Tu es bien ${whoName({ id })} ?`, 'Ce choix est définitif sur ce téléphone. Tu verras le planning de l\'équipe, sans planning ni paie à ton nom.', `<button class="btn-sm wide" ${act('iAm', id)}>C'est moi</button>`);
-  openSheet(`Tu es bien ${esc(fullName(byId(id)))} ?`, 'Ce nom est définitif sur ce téléphone : tu ne verras que ta propre paie.', `${coeffSelect('who-coeff', state.pay[id]?.coeff || PAY_DEFAULTS.coeff)}
+  openSheet(`Tu es bien ${whoName(byId(id) || { id })} ?`, 'Ce choix est définitif sur ce téléphone : tu ne verras que ta propre paie.', `${coeffSelect('who-coeff', state.pay[id]?.coeff || PAY_DEFAULTS.coeff)}
     <p class="muted" style="margin-bottom:10px">Il sert à calculer ton salaire. Tu pourras le changer dans l'onglet Paie.</p><button class="btn-sm wide" ${act('iAm', id)}>C'est moi</button>`);
 }
 
@@ -431,23 +430,22 @@ const myPay = () => state.pay[state.me.id] || {};
 
 function viewPay() {
   if (!state.me) return whoCard('ta paie');
-  if (isChief(state.me.id)) return `<div class="card muted">${whoName(state.me)} : pas de planning à ton nom, donc pas de paie à calculer ici.</div>`;
-  const a = agents().find(isMe), p = myPay(), m = month();
+  const chief = isChief(state.me.id), a = chief ? { ...state.me, shifts: [] } : agents().find(isMe), p = myPay(), m = month(); // un chef n'a pas de planning : salaire de base seul
   if (!a) return `<div class="card muted">${esc(fullName(state.me))} n'est pas dans le planning de ${monthName()}. Choisis un autre mois en haut.</div>`;
-  const t = payHours(a, m, state.months, p.dep), { paid, filling } = monthBaskets(a, m, state.months, p.dep, p.leave), leave = p.leave?.[m.key], off = leaveDays(leave, m), r = payslip(t, p, paid, off), days = p.dep?.[m.key] || [];
+  const t = payHours(a, m, state.months, p.dep), { paid, filling } = chief ? {} : monthBaskets(a, m, state.months, p.dep, p.leave), leave = p.leave?.[m.key], off = leaveDays(leave, m), r = payslip(t, p, paid, off), days = p.dep?.[m.key] || [];
   const table = (heading, list, total, sign) => `<div class="card"><div class="card-title"><span>${heading}</span><span>${sign}${euros(total)}</span></div>
     ${list.filter(x => x.amount).map(x => `<div class="shift-line"><span>${x.label}${x.unit ? ` <span class="muted">${x.unit === 'h' ? hm(x.qty) : `${x.qty} ${x.unit}`}</span>` : ''}</span><strong>${euros(x.amount)}</strong></div>`).join('')}</div>`;
   const total = list => list.reduce((n, x) => n + x.amount, 0);
-  return `<div class="next-card pay-card"><span class="next-lbl">💶 ${esc(firstName(a))} · ${monthName()}</span><span class="pay-net">${euros(r.net)}</span>
-      <span>Net estimé${r.tax ? `, après ${euros(r.tax)} d'impôt` : ''}</span><span class="muted">Brut ${euros(r.gross)} · ${hm(t.hours)} travaillées · ${plural(t.count, 'vacation')}</span></div>
+  return `<div class="next-card pay-card"><span class="next-lbl">${chief ? whoName(a) : `💶 ${esc(firstName(a))}`} · ${monthName()}</span><span class="pay-net">${euros(r.net)}</span>
+      <span>Net estimé${r.tax ? `, après ${euros(r.tax)} d'impôt` : ''}</span><span class="muted">Brut ${euros(r.gross)}${chief ? '' : ` · ${hm(t.hours)} travaillées · ${plural(t.count, 'vacation')}`}</span></div>
     ${paid ? basketCard(paid, true) : ''}${filling ? basketCard(filling, false) : ''}
-    <details class="card why-not"><summary>Préciser : dépannages, congés${days.length || off ? ' ✓' : ''}</summary><p style="margin-bottom:8px">Le planning ne les indique pas. Jours faits en dépannage, payés 125 % :</p>
+    ${chief ? '' : `<details class="card why-not"><summary>Préciser : dépannages, congés${days.length || off ? ' ✓' : ''}</summary><p style="margin-bottom:8px">Le planning ne les indique pas. Jours faits en dépannage, payés 125 % :</p>
       <div class="chips">${a.shifts.map(s => `<button class="chip ${days.includes(s.day) ? 'active' : ''}" ${act('payDep', s.day)} aria-pressed="${days.includes(s.day)}">${date(s.day)}</button>`).join('')}</div>
       <p style="margin:12px 0 8px">Congés payés ce mois-ci${off ? ` : ${plural(off, 'jour')} (sans les dimanches et fériés)` : ', du premier au dernier jour'} :</p>
-      <div class="leave-row">${[0, 1].map(i => `<select class="full-select" data-change="${i ? 'leaveTo' : 'leaveFrom'}" aria-label="${i ? 'Dernier' : 'Premier'} jour de congés"><option value="">${i ? 'Au…' : 'Du… (aucun)'}</option>${Array.from({ length: m.daysInMonth }, (_, d) => `<option value="${d + 1}" ${leave?.[i] === d + 1 ? 'selected' : ''}>${date(d + 1)}</option>`).join('')}</select>`).join('')}</div></details>
-    ${table('Brut', r.gains, r.gross, '')}${table('Cotisations', r.charges, total(r.charges), '− ')}${table('Indemnités', r.refunds, total(r.refunds), '+ ')}
+      <div class="leave-row">${[0, 1].map(i => `<select class="full-select" data-change="${i ? 'leaveTo' : 'leaveFrom'}" aria-label="${i ? 'Dernier' : 'Premier'} jour de congés"><option value="">${i ? 'Au…' : 'Du… (aucun)'}</option>${Array.from({ length: m.daysInMonth }, (_, d) => `<option value="${d + 1}" ${leave?.[i] === d + 1 ? 'selected' : ''}>${date(d + 1)}</option>`).join('')}</select>`).join('')}</div></details>`}
+    ${table('Brut', r.gains, r.gross, '')}${table('Cotisations', r.charges, total(r.charges), '− ')}${chief ? '' : table('Indemnités', r.refunds, total(r.refunds), '+ ')}
     <button class="btn-sm secondary wide" ${act('paySheet')}>⚙️ Ajuster (coefficient, impôt, prime…)</button>
-    <div class="rule-note"><strong>C'est une estimation.</strong> Elle part du planning et ${p.base ? 'de ton salaire de base' : `du coefficient ${coeffName(p.coeff || PAY_DEFAULTS.coeff)}, au minimum de la grille 2026`}. Maladie, absences et heures de formation ne sont pas calculées. Seule ta fiche de paie fait foi.</div>`;
+    <div class="rule-note"><strong>C'est une estimation.</strong> Elle part ${chief ? '' : 'du planning et '}${p.base ? 'de ton salaire de base' : `du coefficient ${coeffName(p.coeff || PAY_DEFAULTS.coeff)}, au minimum de la grille 2026`}. ${chief ? 'Sans planning, les nuits, dimanches, jours fériés, heures en plus, transport et paniers ne sont pas comptés. ' : ''}Maladie, absences et heures de formation ne sont pas calculées. Seule ta fiche de paie fait foi.</div>`;
 }
 
 function basketCard(b, paid) {
@@ -656,7 +654,7 @@ const ACTIONS = {
   paySheet,
   iAm: id => {
     if (state.me) return;
-    if (!isChief(id)) state.pay = { ...state.pay, [id]: { ...state.pay[id], coeff: $('who-coeff').value } };
+    state.pay = { ...state.pay, [id]: { ...state.pay[id], coeff: $('who-coeff').value } };
     setMe(id);
     $('sheet').close();
     set({ day: null, pick: null });

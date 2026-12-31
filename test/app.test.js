@@ -151,15 +151,20 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
   await nav('PDF');
   assert.equal(await page.locator('[data-change=me]').count(), 0);
 
-  // Un chef a son statut sans être un agent du planning : ni vacation, ni coefficient, ni paie
+  // Un chef a son statut sans être un agent du planning : pas de vacation, une paie sur son coefficient
   await page.evaluate(() => { state.me = null; ACTIONS.tab('plan'); });
   await page.locator('#next select').selectOption({ label: '⭐ Chef de site' });
-  assert.equal(await page.locator('#who-coeff').count(), 0);
+  await page.selectOption('#who-coeff', 'AM185');
   await page.getByText("C'est moi").click();
   assert.match(await page.innerText('#next'), /Je suis\s+⭐ Chef de site/);
   assert.equal(await page.locator('.badge', { hasText: 'MOI' }).count(), 0);
   await nav('Paie');
-  assert.match(await page.innerText('#view'), /Chef de site : pas de planning/);
+  assert.match(await page.innerText('.pay-card'), /⭐ Chef de site[^]*Brut 2.666,29/);
+  assert.equal(await page.getByText('Préciser').count(), 0);
+  await page.getByText('Ajuster').click();
+  await page.selectOption('#pay-coeff', '140');
+  await page.locator('#sheet').getByText('Enregistrer').click();
+  assert.match(await page.innerText('.pay-card'), /Brut 1.965,78/);
   await page.reload();
   await nav('PDF');
   assert.match(await page.innerText('#view'), /🔒 ⭐ Chef de site/);
