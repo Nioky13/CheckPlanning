@@ -73,22 +73,11 @@ test('importer, simuler, enregistrer, relancer', { timeout: 60000 }, async t => 
   assert.match(await card('MARTIN'), /Pas disponible\s+Déjà en poste/);
   assert.match(await card('ANNE'), /Disponible\s+Semaine 7 : 0h → 12h/);
   await nav('Par Jour');
-  // Aucun nom dans l'appli : chacun saisit ses chefs, gardés sur le téléphone et jamais dans la sauvegarde
-  assert.match(await page.locator('.chief.site').innerText(), /Ajouter le nom/);
-  for (const [cls, name] of [['site', '<b>Zoé Durand'], ['poste', 'léo martin']]) {
-    await page.locator(`.chief.${cls}`).click();
-    assert.equal(await page.locator('#sheet datalist').count(), 0, 'pas de liste : les chefs ne sont pas dans le planning');
-    await page.fill('#chief-name', name);
-    await page.locator('#sheet').getByText('Enregistrer').click();
-  }
-  assert.match(await page.locator('.chief.site').innerText(), /<b>Zoé Durand/);
-  assert.doesNotMatch(await page.evaluate(([k]) => localStorage[k], [KEY]), /Zoé/);
-  assert.doesNotMatch(await page.innerText('#view'), /Partager|En repos/i);
+  assert.doesNotMatch(await page.innerText('#view'), /Partager|En repos|chef/i);
   assert.match(await page.locator('.alert-box').innerText(), /28 jours/);
   await page.locator('.alert-box').getByText('Mer 10').click();
   assert.match(await page.innerText('#view'), /Équipe de nuit\s+1 sur 3[^]*ORSAY[^]*Il manque 2 agents/);
   await page.locator('.alert-box').getByText('Jeu 18').click();
-  assert.match(await page.locator('.chief.poste').innerText(), /léo martin[^]*19h–07h/);
 
   // Permuter n'enregistre rien avant « Enregistrer » ; supprimer un autre mois prévient avant de perdre la modification
   await nav('Permuter');

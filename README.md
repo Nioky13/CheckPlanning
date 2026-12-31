@@ -2,7 +2,7 @@
 
 Application Android de planning ONET (ADS et Parking). Elle lit le PDF mensuel e-bmsoft et trouve les échanges et dépannages qui respectent les règles. Tout reste sur le téléphone, et l'application ne contient aucun nom ni planning. À l'ouverture, elle regarde seulement si une nouvelle version est publiée ici.
 
-- **Par Jour** : l'encadrement (noms à saisir), l'équipe de jour et l'équipe de nuit, et les jours du mois où il manque des agents (moins de 3 le jour ou la nuit, `MIN_TEAM` dans `www/engine.js`).
+- **Par Jour** : l'équipe de jour et l'équipe de nuit, et les jours du mois où il manque des agents (moins de 3 le jour ou la nuit, `MIN_TEAM` dans `www/engine.js`).
 - **Planning** : ta prochaine vacation, puis tout le monde sur un tableau ; toucher un jour met en surbrillance ceux qui travaillent.
 - **Permuter** : toucher la vacation à laisser, puis un jour vert à prendre ; ou comparer 2 agents.
 - **Dépannage** : qui appeler en cas d'absence ou de renfort.

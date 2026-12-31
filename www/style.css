@@ -653,10 +653,6 @@ h1.brand-title { margin: 0; }
 .swap-legend { margin: 10px 0 0; } .take-btns { width: 100%; margin-top: 4px; } .take-btns button { text-align: center; }
 .why-not { color: var(--muted); font-size: 13px; } .why-not summary { padding: 10px 2px; cursor: pointer; } .why-not strong { color: var(--text); }
 
-/* Encadrement */
-.chiefs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.chief { display: flex; flex-direction: column; gap: 4px; background: var(--bg-card); border: 2px solid #f59e0b; border-radius: 12px; padding: 10px; font-size: 14px; }
-.chief.poste { border-color: #38bdf8; } .chief-role { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: #fbbf24; } .chief.poste .chief-role { color: #7dd3fc; }
 .perm-sec.day .perm-sec-head { background: rgba(14, 165, 233, .16); color: #bae6fd; }
 
 /* Fiches */
@@ -668,5 +664,3 @@ dialog.sheet { margin: auto auto 0; border: 0; border-top: 1px solid var(--borde
 .toast { white-space: normal; width: max-content; max-width: 90vw; left: 0; right: 0; margin: 0 auto; transform: none; }
 .alert-box .chips { margin-top: 8px; max-height: 116px; overflow-y: auto; } .alert-box .chip { color: var(--text); }
 .update-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; background: var(--bg-card); border-bottom: 1px solid var(--accent); } .update-banner a { text-decoration: none; }
-button.chief { font-family: inherit; color: var(--text); text-align: left; cursor: pointer; }
-#chief-name { width: 100%; }

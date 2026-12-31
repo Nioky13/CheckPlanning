@@ -13,7 +13,6 @@ const state = {
   a: null, b: null, pick: null,                          // Entre 2 agents : pick = { side, day, other }
   depTeam: 'N', absent: null, extra: { code: 'N', lieu: 'ADS' }, // Dépannage ; absent = id, 'EXTRA' ou null
   pay: {},                                               // Paie : réglages par agent, jamais dans la sauvegarde partagée
-  chiefs: {},                                            // noms saisis : { site, poste }
   viewDay: 1
 };
 
@@ -51,11 +50,6 @@ const shiftTags = s => `<span class="badge ${isNight(s) ? 'b-night' : 'b-day'}">
 const roleBadge = a => ({ N: '<span class="badge b-night">🌙 Nuit</span>', J: '<span class="badge b-day">☀️ Jour</span>', MIX: '<span class="badge b-ads">Jour et nuit</span>' })[agentRole(a)];
 const monthDays = () => Array.from({ length: month().daysInMonth }, (_, i) => i + 1);
 
-// Encadrement : aucun nom dans l'appli, chacun les saisit sur son téléphone. S'ils figurent dans le PDF, leurs horaires s'affichent aussi.
-const CHIEFS = [{ id: 'site', role: 'Chef de site', icon: '⭐' }, { id: 'poste', role: 'Chef de poste', icon: '🛡️' }];
-const words = s => s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().split(/[\s,]+/).filter(Boolean);
-const chiefOf = a => CHIEFS.find(c => { const w = words(state.chiefs[c.id] || ''); return w.length && w.every(x => words(a.name).includes(x)); });
-const chiefBadge = a => { const c = chiefOf(a); return c ? `<span class="badge b-warn">${c.icon} ${c.role}</span>` : ''; };
 const level = h => h > MAX_WEEK ? 'over' : (h >= 45 ? 'full' : '');
 
 function save() {
@@ -70,7 +64,7 @@ function init() {
     // Un mois abîmé est mis de côté : il ne bloque pas les autres et reste dans le stockage.
     for (const [k, m] of Object.entries(JSON.parse(raw) || {})) (validMonths({ [k]: m }) ? state.months : state.broken)[k] = m;
   } catch { try { localStorage.setItem(`${STORAGE_KEY}_secours`, raw); } catch { /* mémoire pleine */ } }
-  try { const prefs = JSON.parse(localStorage.getItem(PREFS_KEY)); state.me = prefs?.me || null; state.pay = prefs?.pay || {}; state.chiefs = prefs?.chiefs || {}; } catch { /* préférence perdue */ }
+  try { const prefs = JSON.parse(localStorage.getItem(PREFS_KEY)); state.me = prefs?.me || null; state.pay = prefs?.pay || {}; } catch { /* préférence perdue */ }
   $('monthSelector').onchange = e => { if (leaveSim()) openMonth(e.target.value); else e.target.value = state.key; };
   $('boot').onclick = endBoot;
   playBoot();
@@ -181,7 +175,7 @@ const section = (cls, heading, badge, count, body, empty) => `<div class="perm-s
   <div class="perm-sec-body">${body || `<p class="muted">${empty}</p>`}</div></div>`;
 
 const onDutyCard = (a, s, d) => { const w = weekOf(stats(a), d); return `<button class="cand-card scheduled ${isNight(s) ? '' : 'is-day'}" ${act('agentSheet', a.id)}>
-  <span><strong>${esc(a.name)}</strong> ${chiefBadge(a)}<br>${shiftTags(s)}</span><span class="side"><strong>${w.label} : ${w.hours}h</strong></span></button>`; };
+  <span><strong>${esc(a.name)}</strong><br>${shiftTags(s)}</span><span class="side"><strong>${w.label} : ${w.hours}h</strong></span></button>`; };
 
 const RULES = `${MAX_WEEK}h par semaine, ${MIN_REST}h de repos, ${MAX_STREAK} jours d'affilée`;
 
@@ -257,7 +251,7 @@ function teamCards(list) {
   const kpi = (v, l, color = '#fff') => `<div class="kpi"><div class="kpi-v" style="color:${color}">${v}</div><div class="kpi-l">${l}</div></div>`;
   return `<div class="kpi-grid">${kpi(list.length, 'Agents', '#7dd3fc')}${kpi(`${Math.round(total / list.length)}h`, 'Moyenne / agent', '#c7d2fe')}${kpi(rows.filter(atCap).length, 'Au plafond (48h/6j)', '#fbbf24')}</div>
     <div class="agent-grid">${rows.map(({ a, shifts, st }) => `<button class="agent-card ${isMe(a) ? 'is-me' : ''}" ${act('agentSheet', a.id)}>
-      <span class="agent-top"><span><span class="agent-name">${esc(a.name)}</span> ${isMe(a) ? '<span class="badge b-ads">MOI</span>' : ''} ${chiefBadge(a)}<br>${roleBadge(a)} ${st.ok ? (st.streak.length === MAX_STREAK ? '<span class="badge b-warn">⚠️ 6j</span>' : '') : '<span class="badge b-danger">🚨 Hors règles</span>'}</span>
+      <span class="agent-top"><span><span class="agent-name">${esc(a.name)}</span> ${isMe(a) ? '<span class="badge b-ads">MOI</span>' : ''}<br>${roleBadge(a)} ${st.ok ? (st.streak.length === MAX_STREAK ? '<span class="badge b-warn">⚠️ 6j</span>' : '') : '<span class="badge b-danger">🚨 Hors règles</span>'}</span>
         <span class="agent-tot"><span class="agent-tot-h">${hoursOf(shifts)}h</span><br><span class="agent-tot-v">${plural(shifts.length, 'vacation')}</span></span></span>
       <span class="week-pills">${st.weeks.map(w => `<span class="wpill ${level(w.hours)}"><span>${w.label}</span><span>${w.hours}h</span></span>`).join('')}</span>
       <span class="mini-strip" style="grid-template-columns:repeat(${month().daysInMonth},1fr)">${monthDays().map(d => { const s = shifts.find(x => x.day === d); return `<i class="ms-cell ${s ? shiftKind(s) : ''} ${s?.lieu === 'PARKING' ? 'pk' : ''}"></i>`; }).join('')}</span></button>`).join('')}</div>`;
@@ -398,11 +392,6 @@ function dayRoster() {
   return { night, day };
 }
 
-function chiefSheet(id) {
-  openSheet(CHIEFS.find(c => c.id === id).role, 'Écris son prénom et son nom. Ils restent sur ce téléphone.', `<input class="search-input" id="chief-name" maxlength="60" autocomplete="off" autocapitalize="words" aria-label="Prénom et nom" placeholder="Prénom et nom" value="${esc(state.chiefs[id] || '')}" />
-    <button class="btn-sm wide" ${act('saveChief', id)}>Enregistrer</button>`);
-}
-
 function missingAlert() { // tous les jours du mois où l'équipe n'est pas complète ; toucher un jour l'ouvre
   const list = understaffed(agents(), month().daysInMonth), label = x => [x.J && `${x.J} de jour`, x.N && `${x.N} de nuit`].filter(Boolean).join(', ');
   return list.length ? `<div class="alert-box danger"><strong>⚠️ Il manque des agents ${plural(list.length, 'jour')} ce mois-ci</strong>
@@ -417,12 +406,7 @@ function teamSection(cls, heading, badge, rows, d) {
 
 function viewDay() {
   const d = state.viewDay, { night, day } = dayRoster();
-  const chiefs = CHIEFS.map(c => {
-    const a = agents().find(x => chiefOf(x) === c), s = a?.shifts.find(x => x.day === d);
-    return `<button class="chief ${c.id}" ${act('chiefSheet', c.id)}><span class="chief-role">${c.icon} ${c.role}</span>${state.chiefs[c.id] ? `<strong>${esc(state.chiefs[c.id])}</strong>` : '<span class="muted">Ajouter le nom</span>'}${a ? `<span>${s ? shiftTags(s) : '<span class="muted">Repos ce jour</span>'}</span>` : ''}</button>`;
-  }).join('');
   return `${missingAlert()}<div class="card"><div class="card-title"><span>Choisir un jour</span><span class="badge b-ads">${date(d)} ${MONTHS[month().month - 1]}</span></div>${dayStrip()}</div>
-    <div class="chiefs">${chiefs}</div>
     ${teamSection('busy day', '☀️ Équipe de jour', 'b-day', day, d)}
     ${teamSection('busy', '🌙 Équipe de nuit', 'b-night', night, d)}`;
 }
@@ -498,7 +482,7 @@ function agentSheet(id) {
   const a = byId(id), st = stats(a), pk = hoursOf(a.shifts.filter(s => s.lieu === 'PARKING'));
   const kpi = (v, l, color) => `<div class="kpi"><div class="kpi-v" style="color:${color}">${v}h</div><div class="kpi-l">${l}</div></div>`;
   const from = w => [w.prev && `${w.prev}h du mois précédent`, w.sunday && `${w.sunday}h de la nuit de dimanche`, w.next && `${w.next}h du mois suivant`].filter(Boolean).join(', ');
-  openSheet(`${esc(a.name)} ${chiefBadge(a)}`, `${roleBadge(a)} ${a.matricule ? esc(a.matricule) : ''}`, `
+  openSheet(`${esc(a.name)}`, `${roleBadge(a)} ${a.matricule ? esc(a.matricule) : ''}`, `
     <div class="kpi-grid">${kpi(st.hours, plural(st.count, 'vacation'), '#fff')}${kpi(st.hours - pk, 'ADS', '#93c5fd')}${kpi(pk, 'Parking', '#d8b4fe')}</div>
     ${st.ok ? (st.streak.length === MAX_STREAK ? `<div class="alert-box warn">⚠️ ${st.streak.text} (maximum atteint)</div>` : '') : `<div class="alert-box danger">🚨 ${st.reasons.map(esc).join('<br>')}</div>`}
     <button class="btn-sm wide" ${act('openPerm', a.id)}>🔄 Son calendrier et ses échanges</button>
@@ -609,7 +593,7 @@ async function exportBackup() {
 }
 
 function savePrefs() {
-  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ me: state.me, pay: state.pay, chiefs: state.chiefs })); return true; }
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ me: state.me, pay: state.pay })); return true; }
   catch { toast("Mémoire pleine : ce réglage n'a pas été enregistré."); return false; }
 }
 
@@ -654,8 +638,7 @@ const ACTIONS = {
   depTeam: t => set({ depTeam: t, absent: null, extra: { ...state.extra, code: t } }),
   absent: absent => set({ absent }),
   extra: o => set({ extra: { ...state.extra, ...o } }),
-  paySheet, chiefSheet,
-  saveChief: id => { state.chiefs = { ...state.chiefs, [id]: $('chief-name').value.trim() }; if (savePrefs()) $('sheet').close(); render(); },
+  paySheet,
   iAm: id => {
     if (state.me) return;
     state.pay = { ...state.pay, [id]: { ...state.pay[id], coeff: $('who-coeff').value } };
